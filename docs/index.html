@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Object spotter</title>
+<meta name="claude:search" content="A tool that names the object in a photo or in front of the camera, such as a calculator or a pen. A person starts the live camera, which names things as it is pointed at them, or picks a photo, and reads the best guess on a red label-maker strip with four runners-up, and can teach it new objects by name. Bright yellow page with a large photo stage. Also called an image classifier, object recogniser or what-is-this app.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7c416,#241e08);--ink:light-dark(#1b1809,#f8edc4);--panel:light-dark(#fffdf5,#352d10);--line:light-dark(#1b180933,#f8edc433);--red:#c8161d;--stage:light-dark(#1b1809,#0f0c02);--bar:light-dark(#1b1809,#f7c416)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+main{max-width:1140px;margin:auto;padding:22px max(16px,3vw) 48px}
+h1{font:700 clamp(34px,5vw,48px)/1.05 "Barlow Condensed",Impact,sans-serif;margin:0 0 16px}
+h2{font:700 24px/1.1 "Barlow Condensed",Impact,sans-serif;margin:0 0 8px}
+p{margin:0 0 12px;max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+#stage{position:relative;background:var(--stage);border-radius:10px;overflow:hidden;aspect-ratio:1;display:grid;place-items:center}
+#stage.over{outline:4px dashed var(--red);outline-offset:-10px}
+#photo{max-width:100%;max-height:100%;display:block;touch-action:pan-y;cursor:crosshair}
+#box{position:absolute;border:3px solid #fff;box-shadow:0 0 0 2000px #0009;pointer-events:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+button,.pick{font:600 16px/1.2 Barlow,system-ui,sans-serif;min-height:46px;padding:12px 18px;border-radius:8px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center}
+.main{background:var(--ink);color:var(--bg)}button:disabled{opacity:.45;cursor:default}
+:focus-visible,.pick:focus-within{outline:3px solid var(--red);outline-offset:3px}
+#start{position:absolute;bottom:20px;font-size:20px;padding:16px 28px;background:#c8161d;color:#fff;border-color:#fff}
+#now{position:absolute;left:0;right:0;bottom:0;background:#c8161d;color:#fff;font:700 clamp(26px,5vw,38px)/1.1 "Barlow Condensed",Impact,sans-serif;padding:10px 18px 12px;overflow-wrap:anywhere}#now.unsure{background:#1b1809e0;color:#fff}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.hint{font-size:15px;margin:12px 0 0}
+#tape{background:linear-gradient(#e0343a,#c8161d 18%,#b81218);color:#fff;font:700 clamp(30px,5vw,46px)/1.05 "Barlow Condensed",Impact,sans-serif;padding:14px 20px 16px;border-radius:2px;box-shadow:0 4px 0 #0003;text-shadow:0 1px 0 #0005;overflow-wrap:anywhere}
+#sure{font-size:17px;font-weight:500;margin:14px 0 16px}
+#load{height:12px;border:2px solid var(--ink);border-radius:8px;overflow:hidden;margin-bottom:16px}#load i{display:block;height:100%;width:0;background:var(--ink)}
+ol,ul{list-style:none;margin:0;padding:0}
+#guesses li{display:grid;grid-template-columns:minmax(0,9.5em) 1fr 3em;gap:10px;align-items:center;padding:5px 0}
+#guesses b{font-weight:500}#guesses i{display:block;height:12px;background:var(--bar);border-radius:2px;min-width:2px}#guesses span{text-align:end;font-variant-numeric:tabular-nums}
+.teach{background:var(--panel);border-radius:10px;padding:18px;margin-top:22px}
+form{display:flex;gap:10px;flex-wrap:wrap}
+input[type=text]{flex:1 1 170px;min-height:46px;font:16px Barlow,system-ui,sans-serif;padding:8px 12px;border:2px solid var(--ink);border-radius:8px;background:transparent;color:var(--ink)}
+#mine li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:4px 0}#mine{margin-top:14px}#mine button{border:0;padding:8px;min-height:44px;text-decoration:underline}
+#said{min-height:1.5em;margin:10px 0 0;font-weight:500}
+@media(max-width:640px){.grid{grid-template-columns:minmax(0,1fr)}#stage{aspect-ratio:1.1}.row>*{flex:1 1 auto;justify-content:center}}
+</style></head><body><main>
+<h1>Object spotter</h1>
+<div class="grid">
+<section>
+  <div id="stage"><canvas id="photo" width="800" height="800" aria-label="The photo being looked at"></canvas><div id="box" hidden></div><button id="start" class="main" type="button">Start live camera</button><div id="now" hidden></div><video id="video" playsinline muted hidden></video></div>
+  <div class="row"><button id="cam" class="main" type="button" hidden>Stop and keep this frame</button><button id="flip" type="button" hidden>Switch camera</button><label class="pick" for="file">Choose or take a photo<input id="file" type="file" accept="image/*"></label><button id="whole" type="button" hidden>Look at whole photo</button></div>
+  <p class="hint" id="hint">Start the camera and point it at one object at a time. The calculator is a drawn example.</p>
+</section>
+<section>
+  <div id="tape" aria-live="polite">Getting ready</div>
+  <p id="sure">Loading the model…</p>
+  <div id="load"><i></i></div>
+  <ol id="guesses"></ol>
+  <div class="teach"><h2>Wrong, or something of yours?</h2>
+    <p>Name what is in the photo and it will recognise it next time. Two or three photos from different angles work best.</p>
+    <form id="teach"><input id="teach-name" type="text" list="known" maxlength="60" placeholder="e.g. my blue stapler" aria-label="Name of this object" autocomplete="off"><datalist id="known"></datalist><button id="save" class="main" disabled>Teach</button></form>
+    <p id="said" role="status"></p><ul id="mine"></ul>
+  </div>
+</section>
+</div>
+<p class="hint">Your photos stay on this device. Objects you teach are saved in this browser only.</p>
+</main>
+<script>{
+const $ = i => document.getElementById(i), cv = $('photo'), cx = cv.getContext('2d', { willReadFrequently: true });
+let ready = false, busy = false, queued = false, live = null, crop = null, last = null, id = 0, failed = false;
+let recent = [], facing = 'environment', starting = false; let mine = []; try { mine = JSON.parse(localStorage.getItem('spotter-taught')) || []; } catch {}
+const MATCH = .75;   // photo-to-photo similarity needed to call it a taught object
+
+const worker = new Worker('worker.js');
+worker.onerror = e => fail(e.message || 'the model could not start');
+worker.onmessage = ({ data: m }) => {
+  if (m.type === 'progress') { $('sure').textContent = `Downloading the model, ${Math.round(m.done / 1e6)} of ${Math.round(m.total / 1e6)} MB. This happens once per device.`; $('load').firstChild.style.width = 100 * m.done / m.total + '%'; }
+  if (m.type === 'starting') $('sure').textContent = 'Starting the model…';
+  if (m.type === 'ready') { ready = true; $('load').hidden = true; $('known').replaceChildren(...m.names.map(n => new Option(n, n))); look(); }
+  if (m.type === 'seen') { busy = false; if (m.id === id || live) show(m); if (live) setTimeout(look, 80); else if (queued) look(); }
+  if (m.type === 'error') { busy = false; fail(m.message); }
+};
+function fail(why) { failed = true; $('tape').textContent = 'Something went wrong'; $('sure').textContent = `${why}. Reload the page to try again.`; $('load').hidden = true; }
+
+// shrink in halves so fine detail is averaged, not skipped
+function pixels() {
+  const a = crop || { x: 0, y: 0, w: cv.width, h: cv.height };
+  let src = cv, { x, y, w, h } = a;
+  while (w > 512 || h > 512) {
+    const c = document.createElement('canvas'); c.width = w > 512 ? Math.round(w / 2) : Math.round(w); c.height = h > 512 ? Math.round(h / 2) : Math.round(h);
+    c.getContext('2d').drawImage(src, x, y, w, h, 0, 0, c.width, c.height); src = c; x = y = 0; w = c.width; h = c.height;
+  }
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingQuality = 'high'; g.drawImage(src, x, y, w, h, 0, 0, 256, 256); return g.getImageData(0, 0, 256, 256).data;
+}
+function look() {
+  if (!ready || failed) return; if (live && document.hidden) return; if (busy) { queued = true; return; }
+  if (live) frame();
+  queued = false; busy = true; id++;
+  if (!live) $('sure').textContent = 'Looking…';
+  worker.postMessage({ id, pixels: pixels() });
+}
+function show(m) {
+  if (live) {   // average the last three looks so the name holds steady
+    recent.push(m); if (recent.length > 3) recent.shift();
+    const sum = m.embedding.map((_, i) => recent.reduce((a, q) => a + q.embedding[i], 0)), len = Math.hypot(...sum), by = {};
+    for (const q of recent) for (const g of q.guesses) by[g.name] = (by[g.name] || 0) + g.p / recent.length;
+    m = { embedding: sum.map(v => v / len), guesses: Object.entries(by).map(([name, p]) => ({ name, p })).sort((a, b) => b.p - a.p).slice(0, 5) };
+  }
+  last = m.embedding; $('save').disabled = false;
+  let best = null;
+  for (const t of mine) for (const e of t.photos) { let s = 0; for (let i = 0; i < e.length; i++) s += e[i] * last[i]; if (s >= MATCH && (!best || s > best.s)) best = { name: t.name, s }; }
+  const g = m.guesses[0];
+  $('tape').textContent = best ? best.name : g.name;
+  const known = best || g.p >= .3; $('now').textContent = best ? best.name : known ? g.name : g.name + '? Move closer'; $('now').classList.toggle('unsure', !known); $('now').hidden = !live;
+  $('sure').textContent = best ? 'Matches something you taught it.' : g.p >= .6 ? 'Confident.' : g.p >= .3 ? 'Probably. Check the other guesses.' : 'Not sure. Try a closer photo, or drag a box around the object.';
+  $('guesses').replaceChildren(...m.guesses.map(({ name, p }) => {
+    const li = document.createElement('li'), b = document.createElement('b'), d = document.createElement('div'), i = document.createElement('i'), s = document.createElement('span');
+    b.textContent = name; i.style.width = 100 * p + '%'; d.append(i); s.textContent = Math.round(100 * p) + '%'; li.append(b, d, s); return li; }));
+}
+function put(src, w, h) { const k = Math.min(1, 1400 / Math.max(w, h)); cv.width = Math.round(w * k); cv.height = Math.round(h * k); cx.drawImage(src, 0, 0, cv.width, cv.height); }
+function setCrop(c) { crop = c; $('whole').hidden = !c; if (!c) $('box').hidden = true; }
+function open(file) {
+  if (!file) return; stop(); const im = new Image(), u = URL.createObjectURL(file);
+  im.onload = () => { setCrop(null); put(im, im.naturalWidth, im.naturalHeight); URL.revokeObjectURL(u); $('said').textContent = ''; $('hint').textContent = 'Several things in the photo? Drag a box around the one you mean.'; look(); };
+  im.onerror = () => { URL.revokeObjectURL(u); $('hint').textContent = 'That file could not be opened as a photo. Try a JPEG or PNG.'; }; im.src = u;
+}
+$('file').onchange = e => { open(e.target.files[0]); e.target.value = ''; };
+const st = $('stage');
+st.ondragover = e => { e.preventDefault(); st.classList.add('over'); }; st.ondragleave = () => st.classList.remove('over');
+st.ondrop = e => { e.preventDefault(); st.classList.remove('over'); open(e.dataTransfer.files[0]); };
+addEventListener('paste', e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/')); if (f) open(f); });
+
+// live camera
+function frame() { const v = $('video'); if (v.videoWidth) put(v, v.videoWidth, v.videoHeight); }
+let raf = 0; const draw = () => { if (live) { frame(); raf = requestAnimationFrame(draw); } };
+function buttons() { $('start').hidden = !!live; $('cam').hidden = $('flip').hidden = !live; if (!live) $('now').hidden = true; }
+function stop() { if (!live) return; live.getTracks().forEach(t => t.stop()); live = null; recent = []; cancelAnimationFrame(raf); buttons(); }
+async function start() {
+  if (starting) return; starting = true; $('hint').textContent = 'Asking to use the camera…'; stop();
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 } } }), v = $('video');
+    v.srcObject = s; try { await v.play(); } catch (e) { s.getTracks().forEach(t => t.stop()); throw e; }
+    live = s; s.getVideoTracks()[0].onended = () => { if (live === s) { stop(); $('hint').textContent = 'The camera stopped. Start it again when you are ready.'; } };
+    setCrop(null); buttons(); $('said').textContent = ''; $('hint').textContent = 'Camera is on. Fill the picture with one object.'; draw(); look();
+  } catch (e) {
+    $('hint').textContent = e.name === 'NotFoundError' ? 'No camera was found. Choose a photo instead.' : e.name === 'NotReadableError' ? 'Another app is using the camera. Close it and try again.' : 'The camera was not allowed here. If you just allowed it, press Start again. In the Claude phone app, open this page in your browser or take a photo instead.';
+  }
+  starting = false;
+}
+$('start').onclick = start;
+$('flip').onclick = () => { facing = facing === 'environment' ? 'user' : 'environment'; start(); };
+$('cam').onclick = () => { stop(); $('hint').textContent = 'Camera off. This is the last frame.'; look(); };
+document.addEventListener('visibilitychange', () => { if (live && !document.hidden) look(); });
+
+// drag a box
+let from = null;
+const at = e => { const r = cv.getBoundingClientRect(); return { x: Math.max(0, Math.min(r.width, e.clientX - r.left)), y: Math.max(0, Math.min(r.height, e.clientY - r.top)), r }; };
+const rect = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
+cv.onpointerdown = e => { if (live) return; from = at(e); cv.setPointerCapture(e.pointerId); };
+cv.onpointermove = e => { if (!from) return; const q = rect(from, at(e)), s = st.getBoundingClientRect(), b = $('box'); b.hidden = false; Object.assign(b.style, { left: from.r.left - s.left + q.x + 'px', top: from.r.top - s.top + q.y + 'px', width: q.w + 'px', height: q.h + 'px' }); };
+cv.onpointerup = e => { if (!from) return; const p = at(e), q = rect(from, p), k = cv.width / p.r.width; from = null; if (q.w < 24 || q.h < 24) { setCrop(null); return look(); } setCrop({ x: q.x * k, y: q.y * k, w: q.w * k, h: q.h * k }); look(); };
+cv.onpointercancel = () => { from = null; setCrop(null); };
+cv.style.touchAction = 'none';
+$('whole').onclick = () => { setCrop(null); look(); };
+addEventListener('resize', () => { if (crop) { setCrop(null); look(); } });
+
+// teaching
+function saveMine() { try { localStorage.setItem('spotter-taught', JSON.stringify(mine)); return true; } catch { return false; } }
+function list() { $('mine').replaceChildren(...mine.map(t => { const li = document.createElement('li'), s = document.createElement('span'), b = document.createElement('button'); s.textContent = `${t.name}, ${t.photos.length} photo${t.photos.length > 1 ? 's' : ''}`; b.type = 'button'; b.textContent = 'Forget'; b.setAttribute('aria-label', 'Forget ' + t.name); b.onclick = () => { mine = mine.filter(x => x !== t); saveMine(); list(); $('said').textContent = `Forgot ${t.name}.`; look(); }; li.append(s, b); return li; })); }
+$('teach').onsubmit = e => {
+  e.preventDefault(); const n = $('teach-name').value.trim(); if (!n || !last) { $('said').textContent = 'Type a name first.'; return; }
+  let t = mine.find(x => x.name.toLowerCase() === n.toLowerCase()); if (!t) mine.push(t = { name: n, photos: [] });
+  t.photos.push(last.map(v => +v.toFixed(4))); if (t.photos.length > 12) t.photos.shift();
+  const ok = saveMine(); list(); $('teach-name').value = ''; $('tape').textContent = $('now').textContent = t.name; $('now').classList.remove('unsure'); $('sure').textContent = 'Matches something you taught it.';
+  $('said').textContent = ok ? `Learned ${t.name}.` : `Learned ${t.name}, but this browser will not keep it after you close the page.`;
+};
+
+// the drawn example: a pocket calculator on a desk
+{ const r = (x, y, w, h, q, f) => { cx.fillStyle = f; cx.beginPath(); cx.roundRect(x, y, w, h, q); cx.fill(); };
+  cx.fillStyle = '#b98b5e'; cx.fillRect(0, 0, 800, 800); cx.fillStyle = '#ad7f53'; for (let y = 60; y < 800; y += 130) cx.fillRect(0, y, 800, 4);
+  r(222, 92, 390, 650, 34, '#0004'); r(205, 70, 390, 650, 34, '#2b2e33'); r(213, 76, 374, 632, 28, '#3b3f46');
+  r(240, 110, 320, 110, 10, '#15171a'); r(250, 120, 300, 90, 6, '#b9c7a6'); cx.fillStyle = '#20261b'; cx.font = '600 66px monospace'; cx.textAlign = 'right'; cx.fillText('1234.5', 538, 188);
+  cx.textAlign = 'center'; cx.font = '600 34px sans-serif';
+  ['C','±','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','√','='].forEach((k, i) => { const x = 240 + i % 4 * 83, y = 250 + (i >> 2) * 88; r(x, y + 5, 71, 68, 12, '#15171a'); r(x, y, 71, 68, 12, i === 0 ? '#c8161d' : i % 4 === 3 ? '#e08a1e' : '#e9e7e0'); cx.fillStyle = i === 0 || i % 4 === 3 ? '#fff' : '#22252a'; cx.fillText(k, x + 35, y + 46); }); }
+list();
+}</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>
