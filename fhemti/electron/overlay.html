@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}canvas{position:fixed;inset:0;cursor:crosshair;touch-action:none}#b{position:fixed;bottom:28px;left:50%;translate:-50%;display:flex;gap:10px;align-items:center;background:#1c3fa8;padding:10px 16px;border-radius:16px;box-shadow:0 8px 30px #0008}button{width:44px;height:44px;border-radius:50%;border:4px solid #fff;cursor:pointer;background:var(--k);font:600 20px system-ui}button.on{outline:3px solid #ffe07a}button.t{--k:#fff}</style>
+<canvas id="c"></canvas><div id="b"></div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),b=document.getElementById('b'),K=['#e0263d','#1c5fff','#0b9a55','#111','#ffd21f'];let st=[],cur=null,k=K[0];
+const fit=()=>{c.width=innerWidth*devicePixelRatio;c.height=innerHeight*devicePixelRatio;c.style.width='100vw';c.style.height='100vh';draw()};
+const draw=()=>{x.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);x.clearRect(0,0,innerWidth,innerHeight);x.fillStyle='#00000003';x.fillRect(0,0,innerWidth,innerHeight);x.lineCap=x.lineJoin='round';for(const s of st){x.strokeStyle=s.k;x.lineWidth=s.k===K[4]?16:5;x.globalAlpha=s.k===K[4]?.45:1;x.beginPath();s.p.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));if(s.p.length===1)x.lineTo(s.p[0][0]+.1,s.p[0][1]);x.stroke()}x.globalAlpha=1};
+K.forEach((q,i)=>{const e=document.createElement('button');e.style.setProperty('--k',q);e.className=i?'':'on';e.onclick=()=>{k=q;b.querySelectorAll('.on').forEach(n=>n.classList.remove('on'));e.classList.add('on')};b.append(e)});
+for(const [s,f] of [['↶',()=>{st.pop();draw()}],['⌫',()=>{st=[];draw()}],['✕',()=>tool.done(null)]]){const e=document.createElement('button');e.className='t';e.textContent=s;e.onclick=f;b.append(e)}
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);st.push(cur={k,p:[[e.clientX,e.clientY]]});draw()};c.onpointermove=e=>{if(cur){cur.p.push([e.clientX,e.clientY]);draw()}};c.onpointerup=()=>cur=null;
+onkeydown=e=>{if(e.key==='Escape')tool.done(null);if(e.ctrlKey&&e.key==='z'){st.pop();draw()}};onresize=fit;fit();
+</script>

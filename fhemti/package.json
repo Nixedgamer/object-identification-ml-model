@@ -1,0 +1,22 @@
+{
+  "name": "fhemti",
+  "productName": "Fhemti",
+  "version": "1.0.0",
+  "description": "Study app that explains in French, English and Darija on an animated board",
+  "main": "electron/main.cjs",
+  "private": true,
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.2"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.mjs",
+    "package:win": "node build/package.mjs win32 x64",
+    "package:mac": "node build/package.mjs darwin arm64",
+    "package:linux": "node build/package.mjs linux x64"
+  }
+}

@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>html,body{margin:0;height:100%;overflow:hidden;cursor:crosshair;user-select:none;font:600 20px system-ui}img{pointer-events:none;-webkit-user-drag:none;position:fixed;inset:0;width:100vw;height:100vh}#s{position:fixed;border:3px solid #d02338;border-radius:6px;box-shadow:0 0 0 9999px #0b143099;left:-9px;top:-9px;width:0;height:0}#h{position:fixed;top:24px;left:50%;translate:-50%;background:#1c3fa8;color:#fff;padding:12px 22px;border-radius:12px;pointer-events:none}</style>
+<img id="i" alt=""><div id="s"></div><div id="h">Entoure l'exercice · Select the exercise · 7eddo l'exercice · حدو التمرين &nbsp; (Esc)</div>
+<script>
+const i=document.getElementById('i'),s=document.getElementById('s');let a=null;
+tool.onShot(u=>{i.src=u});
+const box=e=>({x:Math.min(a.x,e.clientX),y:Math.min(a.y,e.clientY),w:Math.abs(e.clientX-a.x),h:Math.abs(e.clientY-a.y)});
+onpointerdown=e=>{a={x:e.clientX,y:e.clientY}};
+onpointermove=e=>{if(!a)return;const b=box(e);Object.assign(s.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'})};
+onpointerup=e=>{if(!a)return;const b=box(e);a=null;if(b.w<12||b.h<12)return;const k=i.naturalWidth/innerWidth,c=document.createElement('canvas'),m=Math.min(1,1800/(Math.max(b.w,b.h)*k));c.width=b.w*k*m;c.height=b.h*k*m;c.getContext('2d').drawImage(i,b.x*k,b.y*k,b.w*k,b.h*k,0,0,c.width,c.height);tool.done(c.toDataURL('image/png'))};
+onkeydown=e=>{if(e.key==='Escape')tool.done(null)};
+</script>

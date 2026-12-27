@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href="/app/vendor/katex/katex.min.css"><link rel=stylesheet href="/app/css/style.css">
+<style>body{overflow:auto!important;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:6px;height:auto!important}.b{border:1px solid #999;aspect-ratio:1000/560;background:var(--paper)}</style>
+<script type=module>
+import {Board} from '/app/js/board.js';import {LESSONS} from '/app/js/lessons/index.js';import katex from '/app/vendor/katex/katex.mjs';
+const q=new URLSearchParams(location.search),lang=q.get('lang')||'fr',only=(q.get('ids')||'').split(',').filter(Boolean);
+await Promise.all(['600 20px Playpen','400 20px Readex','700 20px Aref'].map(f=>document.fonts.load(f)));await document.fonts.load('600 20px "Playpen"','سلام');
+for(const l of LESSONS.filter(l=>!only.length||only.includes(l.id)))l.steps.forEach((s,i)=>{const d=document.createElement('div');d.className='b';document.body.append(d);const b=new Board(d,{lang,katex,pen:false});let from=i;while(from>0&&!l.steps[from].wipe)from--;for(let k=from;k<=i;k++)b.stamp(l.steps[k].ops)});
+</script>
