@@ -10,7 +10,7 @@ export const onCaps = f => listeners.add(f);
 const changed = () => listeners.forEach(f => f());
 let sample = null, tts = null, dict = null, desktop = null;
 
-export async function initPlatform({ onRemoteState } = {}) {
+export async function initPlatform({ onRows } = {}) {
   if (native) { const st = await native.ai.status(); caps.ai = st.ready; caps.images = caps.pdf = true; caps.keyHint = st.hint; changed(); return; }
   if (!claude) return;
   use('sample').then(async s => { if (!s) return; sample = s; caps.ai = true; try { caps.images = !!(await s.limits()).images; } catch { /* text only */ } changed(); });
@@ -18,11 +18,7 @@ export async function initPlatform({ onRemoteState } = {}) {
   use('dictation').then(v => { if (v) { dict = v; caps.mic = true; changed(); } });
   use('desktop').then(async v => { if (!v?.install) return; desktop = v; try { caps.install = await v.install.state(); changed(); } catch { /* not offered */ } });
   const [db, user] = await Promise.all([use('db'), use('user')]);
-  if (db && user && onRemoteState) {
-    try { const id = await user.id(); if (!id) return; const doc = db.doc(`data/users/${id}/progress`), snap = await doc.get();
-      onRemoteState(snap.exists ? JSON.parse(snap.data().json) : null, o => doc.set({ json: JSON.stringify(o) }).catch(() => {}));
-    } catch { /* stays on this device */ }
-  }
+  if (db && user && onRows) { try { const id = await user.id(); if (id) onRows(db.collection('data/users/' + id)); } catch { /* stays on this device */ } }
 }
 export const install = () => desktop?.install.request();
 export async function refreshAI() { if (native) { const st = await native.ai.status(); caps.ai = st.ready; caps.keyHint = st.hint; changed(); } }

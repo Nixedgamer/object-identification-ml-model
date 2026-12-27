@@ -1,6 +1,6 @@
 import { h, put, btn, toast, confirmBox } from '../ui.js';
 import { t, getLang, dateStr } from '../i18n.js';
-import { S, save, makePlan, dayKey, gain } from '../store.js';
+import { S, save, dropExam, makePlan, dayKey, gain } from '../store.js';
 import { beep } from '../platform.js';
 const parse = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 export function planView(host, app) {
@@ -12,8 +12,8 @@ export function planView(host, app) {
     const plans = [...S.exams].sort((a, b) => (a.date < b.date ? -1 : 1)).map(e => {
       const left = Math.round((parse(e.date) - parse(today)) / 864e5), days = [...new Set(e.tasks.map(x => x.d))].filter(d => d >= today || e.tasks.some(x => x.d === d && !x.ok));
       return h('section', { style: 'margin-bottom:36px' }, h('div.row', { style: 'justify-content:space-between' }, h('h2', { style: 'color:var(--blue);font-size:24px' }, e.name), h('b', { style: 'color:var(--red);font:600 28px Playpen' }, left > 0 ? t('p.days', { n: left }) : dateStr(parse(e.date)))),
-        ...days.map(d => h('div.day' + (d === today ? '.now' : ''), h('b', d === today ? t('p.today') : dateStr(parse(d))), h('div', e.tasks.filter(x => x.d === d).map((x, i) => h('label', h('input', { type: 'checkbox', id: `${e.id}-${d}-${i}`, checked: !!x.ok, onchange: ev => { x.ok = ev.target.checked; if (x.ok) { gain(8); beep('ok'); } save(); app.badge(); } }), h('span', x.k === 'mock' ? t('p.mock') : x.k === 'rest' ? t('p.rest') : [h('span.k', t(x.k === 'learn' ? 'p.learn' : 'p.rev') + '  '), x.c])))))),
-        h('div', { style: 'margin-top:12px' }, btn(t('p.del'), () => confirmBox(t('p.del') + ' ?', () => { S.exams = S.exams.filter(x => x !== e); save(); draw(); app.badge(); }), 'btn.quiet')));
+        ...days.map(d => h('div.day' + (d === today ? '.now' : ''), h('b', d === today ? t('p.today') : dateStr(parse(d))), h('div', e.tasks.filter(x => x.d === d).map((x, i) => h('label', h('input', { type: 'checkbox', id: `${e.id}-${d}-${i}`, checked: !!x.ok, onchange: ev => { const q = S.exams.find(z => z.id === e.id)?.tasks[e.tasks.indexOf(x)]; if (!q) return; q.ok = ev.target.checked; q.at = Date.now(); if (q.ok) { gain(8); beep('ok'); } save(); app.badge(); } }), h('span', x.k === 'mock' ? t('p.mock') : x.k === 'rest' ? t('p.rest') : [h('span.k', t(x.k === 'learn' ? 'p.learn' : 'p.rev') + '  '), x.c])))))),
+        h('div', { style: 'margin-top:12px' }, btn(t('p.del'), () => confirmBox(t('p.del') + ' ?', () => { dropExam(e.id); draw(); app.badge(); }), 'btn.quiet')));
     });
     put(host, h('div.wrap', h('h1', { style: 'color:var(--blue);font-size:29px;margin-bottom:18px' }, t('p.title')), h('div.plan', form, h('div', plans.length ? plans : h('p.soft', { style: 'font-size:18px' }, t('p.empty'))))));
   }

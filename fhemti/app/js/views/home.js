@@ -1,7 +1,7 @@
 import { h, put, ib, btn, icon, toast, subj, COVER, SUBJ_ICON, confirmBox } from '../ui.js';
 import { t, getLang, dateStr } from '../i18n.js';
 import { L } from '../format.js';
-import { S, save, due, level, streak, todayTasks } from '../store.js';
+import { S, dropLesson, due, level, streak, todayTasks } from '../store.js';
 import { native, caps } from '../platform.js';
 import { LESSONS } from '../lessons/index.js';
 import { Player } from '../player.js';
@@ -32,7 +32,7 @@ export function homeView(host, app) {
     const prev = h('button.preview', { type: 'button', onclick: () => app.go('lesson:' + pick.id) }, frame, cap);
     const book = x => { const d = S.done[x.id], total = x.steps.filter(s => !s.extra).length, seen = Object.keys(d?.steps || {}).length; const b = h('button.book', { type: 'button', style: `--k:${COVER[x.subject] || COVER.autre}`, onclick: () => app.go('lesson:' + x.id) }, h('div.lab', h('small', subj(x.subject, l)), h('b', L(x.title, l))));
       b.insertAdjacentHTML('beforeend', icon(SUBJ_ICON[x.subject] || 'star')); b.append(h('div.done', d?.best != null ? t('home.done', { s: d.best + ' %' }) : seen ? `${Math.min(seen, total)} / ${total}` : t('home.none')));
-      if (!x.ai) return b; return h('div', { style: 'position:relative' }, b, ib('trash', '', { 'aria-label': t('p.del'), onclick: () => confirmBox(L(x.title, l) + ' ?', () => { S.lessons = S.lessons.filter(q => q !== x); for (const k in S.cards) if (k.startsWith(x.id + ':')) delete S.cards[k]; save(); draw(); app.badge(); }) }, 'del')); };
+      if (!x.ai) return b; return h('div', { style: 'position:relative' }, b, ib('trash', '', { 'aria-label': t('p.del'), onclick: () => confirmBox(L(x.title, l) + ' ?', () => { dropLesson(x.id); draw(); app.badge(); }) }, 'del')); };
     player?.destroy();
     put(host, 
       h('section.hero.seyes', { ondragover: e => e.preventDefault(), ondrop: e => { e.preventDefault(); add(e.dataTransfer.files); } },

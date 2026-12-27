@@ -89,7 +89,7 @@ export async function makeLesson({ topic, files = [], lang, signal, onStep }) {
     user: wrap(files) + `Make a complete lesson of 5 or 6 steps, with 3 KEY, 4 QUIZ and 4 CARD, about:\n${topic}` });
   parser.feed(text.slice(seen)); parser.end();
   if (!les.steps.length) throw Object.assign(new Error('empty'), { code: 'empty' });
-  les.source = text; return les;
+  return les;
 }
 const outline = (les, i, lang) => `Lesson: ${L(les.title, lang)}\n` + les.steps.map((s, k) => `${k === i ? '>> CURRENT STEP ' : 'Step '}${k + 1}: ${L(s.say, lang)}${k === i && s.alt ? '\n   (already tried: ' + L(s.alt, lang) + ')' : ''}`).join('\n');
 

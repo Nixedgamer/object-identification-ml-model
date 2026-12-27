@@ -1,7 +1,8 @@
 import { h, put, ib, btn, icon, toast, dialog, errText } from './ui.js';
 import { t, setLang, getLang, LANG_NAMES } from './i18n.js';
 import { LANGS, L } from './format.js';
-import { S, load, save, due, todayTasks, gain, adopt, setMirror, onOtherWindow } from './store.js';
+import { S, load, save, due, todayTasks, gain, dropLesson, onOtherWindow } from './store.js';
+import { startSync } from './sync.js';
 import { native, caps, initPlatform, onCaps, beep, ambience, install } from './platform.js';
 import { LESSONS } from './lessons/index.js';
 import { Board } from './board.js';
@@ -38,7 +39,7 @@ const app = {
     leave = () => { cancelAnimationFrame(raf); if (!view1) ctrl.abort(); };
     try {
       const les = await makeLesson({ topic, files, lang, signal: ctrl.signal, onStep: (l, i) => { l.streaming = true; l.ready = i + 1; if (route !== 'ask' && live !== l) return; if (i === 0) { live = l; cancelAnimationFrame(raf); route = 'lesson:' + l.id; view1 = lessonView(view, l, { app }); leave = () => view1.destroy(); nav(); } else if (route === 'lesson:' + l.id) view1.stepReady(); } });
-      les.streaming = false; S.lessons.push(les); if (S.lessons.length > 60) S.lessons.shift(); save(); if (route === 'lesson:' + les.id) view1?.stepReady(); console.info('lesson ready', Math.round(performance.now() - t0) + ' ms');
+      les.streaming = false; S.lessons.push(les); if (S.lessons.length > 60) dropLesson(S.lessons[0].id); save(); if (route === 'lesson:' + les.id) view1?.stepReady(); console.info('lesson ready', Math.round(performance.now() - t0) + ' ms');
     } catch (e) { if (live) live.streaming = false; if (e.code === 'abort' || ctrl.signal.aborted) return; toast(errText(e), 6000); if (!view1) { setDraft(topic, files); app.go('home'); } }
   },
 };
@@ -95,7 +96,8 @@ addEventListener('hashchange', () => { const r = fromHash(); if (r !== route) ap
 const fromHash = () => { const r = decodeURIComponent(location.hash.slice(1)); if (r.startsWith('lesson')) { const m = r.match(/^lesson[-:](ai-[a-z0-9]+|[a-z0-9]+)(?:[-:](\d+))?$/); return m ? `lesson:${m[1]}${m[2] ? ':' + m[2] : ''}` : 'home'; } return NAV.some(n => n[0] === r) ? r : 'home'; };
 app.go(fromHash());
 onCaps(() => app.onCaps?.());
-initPlatform({ onRemoteState: (o, push) => { setMirror(push); if (adopt(o)) { if (S.lang) setLang(S.lang); theme(); pen(); if (route === 'home' || route === 'cards' || route === 'plan') render(); } else if (S.t) push(JSON.parse(JSON.stringify(S))); } });
+const outside = () => { if (S.lang && S.lang !== getLang()) setLang(S.lang); theme(); pen(); nav(); if (route === 'home' ? document.activeElement?.id !== 'topic' : route === 'plan' && !/^ex-/.test(document.activeElement?.id || '')) render(); }; // progress arrived from another window or device
+initPlatform({ onRows: rows => startSync(rows, outside) });
 if (window.claude?.hot?.ready) { window.claude.hot.snapshot(() => ({ d: getDraft() })); window.claude.hot.ready(o => { if (o?.d) { setDraft(o.d, []); if (route === 'home') render(); } }); } // a half-typed question survives a page update
-onOtherWindow(() => { nav(); if (route === 'home' || route === 'cards' || route === 'plan') render(); });
+onOtherWindow(() => outside());
 window.addEventListener('dragover', e => e.preventDefault()); window.addEventListener('drop', e => e.preventDefault());
