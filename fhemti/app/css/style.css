@@ -53,6 +53,7 @@ a{color:var(--blue)}
 [hidden]{display:none!important}
 
 /* header */
+claude-share{--claude-color:var(--cover-ink);--claude-background:transparent;--claude-height:36px;--claude-font-family:inherit}claude-share:not(:defined){display:none}
 header{position:relative;background:var(--cover);color:var(--cover-ink);display:flex;align-items:center;gap:8px 18px;padding:8px max(16px,2vw);flex-wrap:wrap;z-index:5}
 .brand{direction:ltr;font:400 25px/1.4 Ecole,cursive;color:inherit;padding:2px 6px 6px;white-space:nowrap}
 nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1 1 380px}
